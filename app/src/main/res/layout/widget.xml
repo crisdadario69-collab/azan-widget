@@ -101,6 +101,19 @@
                 android:text="۱۶:۵۱"
                 android:textColor="#FFFFFFFF"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/next_left"
+                android:layout_width="match_parent"
+                android:layout_height="20dp"
+                android:autoSizeMaxTextSize="14sp"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="۱۱ دقیقه"
+                android:textColor="#B3FFFFFF" />
         </LinearLayout>
 
         <ImageView

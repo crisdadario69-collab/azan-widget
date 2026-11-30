@@ -35,6 +35,14 @@ object Fa {
         return digits((if (h < 10) "0" else "") + h + ":" + (if (mm < 10) "0" else "") + mm)
     }
 
+    /** "۱۱ دقیقه" or "۲ ساعت و ۱۵ دقیقه" */
+    fun remaining(minutes: Int): String {
+        if (minutes < 60) return num(minutes) + " دقیقه"
+        val h = minutes / 60
+        val m = minutes % 60
+        return if (m == 0) num(h) + " ساعت" else num(h) + " ساعت و " + num(m) + " دقیقه"
+    }
+
     fun weekday(cal: Calendar): String = WEEKDAYS[cal.get(Calendar.DAY_OF_WEEK) - 1]
 
     fun jalaliText(cal: Calendar): String {

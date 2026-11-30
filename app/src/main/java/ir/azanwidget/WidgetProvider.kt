@@ -1,11 +1,13 @@
 package ir.azanwidget
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
@@ -25,11 +27,14 @@ class WidgetProvider : AppWidgetProvider() {
 
     override fun onDisabled(ctx: Context) {
         Sched.cancelAll(ctx)
+        Minute.cancel(ctx)
     }
 
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
-        if (intent.action == ACTION_TOGGLE) {
+        if (intent.action == ACTION_MINUTE) {
+            updateAll(ctx)
+        } else if (intent.action == ACTION_TOGGLE) {
             val d = !Prefs.detailed(ctx)
             Prefs.setDetailed(ctx, d)
             updateAll(ctx)
@@ -39,6 +44,7 @@ class WidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_TOGGLE = "ir.azanwidget.TOGGLE"
+        const val ACTION_MINUTE = "ir.azanwidget.MINUTE"
 
         fun updateAll(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
@@ -47,7 +53,38 @@ class WidgetProvider : AppWidgetProvider() {
             val (views, nextChange) = Render.build(ctx)
             mgr.updateAppWidget(ids, views)
             Sched.tick(ctx, nextChange)
+            Minute.schedule(ctx)
         }
+    }
+}
+
+/**
+ * Redraws at the start of every minute for the countdown. Uses a non-waking alarm,
+ * so it only runs while the phone is awake (and once right after it wakes).
+ */
+object Minute {
+    private fun pi(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
+        ctx, 1,
+        Intent(ctx, WidgetProvider::class.java).setAction(WidgetProvider.ACTION_MINUTE),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    fun schedule(ctx: Context) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        val at = (System.currentTimeMillis() / 60_000L + 1) * 60_000L + 300L
+        try {
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+                am.setExact(AlarmManager.RTC, at, pi(ctx))
+            } else {
+                am.setWindow(AlarmManager.RTC, at, 60_000L, pi(ctx))
+            }
+        } catch (e: SecurityException) {
+            am.set(AlarmManager.RTC, at, pi(ctx))
+        }
+    }
+
+    fun cancel(ctx: Context) {
+        ctx.getSystemService(AlarmManager::class.java)?.cancel(pi(ctx))
     }
 }
 
@@ -116,6 +153,7 @@ object Render {
         if (src == null || todayRow == null) {
             v.setTextViewText(R.id.date_h, "")
             v.setTextViewText(R.id.next_time, "--:--")
+            v.setTextViewText(R.id.next_left, "")
             for (k in 0..5) v.setTextViewText(CELL_TEXTS[k], "--:--")
         } else {
             val hCal = today.clone() as Calendar
@@ -150,6 +188,8 @@ object Render {
                 v.setImageViewResource(R.id.next_icon, ICONS[bestKind])
                 v.setInt(R.id.next_icon, "setColorFilter", COLORS[bestKind])
                 v.setTextViewText(R.id.next_time, Fa.time(c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)))
+                val left = ((bestMs - now + 59_999L) / 60_000L).toInt()
+                v.setTextViewText(R.id.next_left, Fa.remaining(left))
                 if (bestMs + 1_000L < nextChange) nextChange = bestMs + 1_000L
             }
 
