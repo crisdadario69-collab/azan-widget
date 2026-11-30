@@ -3,7 +3,7 @@ package ir.azanwidget
 import android.content.Context
 import android.content.SharedPreferences
 
-class WeatherData(val code: Int, val max: Int, val min: Int, val time: Long)
+class WeatherData(val code: Int, val cur: Int, val max: Int, val min: Int, val time: Long)
 
 object Prefs {
     private fun sp(ctx: Context): SharedPreferences =
@@ -44,11 +44,11 @@ object Prefs {
         val p = sp(ctx)
         val t = p.getLong("wTime", 0L)
         if (t == 0L) return null
-        return WeatherData(p.getInt("wCode", 0), p.getInt("wMax", 0), p.getInt("wMin", 0), t)
+        return WeatherData(p.getInt("wCode", 0), p.getInt("wCur", 0), p.getInt("wMax", 0), p.getInt("wMin", 0), t)
     }
 
-    fun setWeather(ctx: Context, code: Int, max: Int, min: Int, time: Long) =
-        sp(ctx).edit().putInt("wCode", code).putInt("wMax", max).putInt("wMin", min).putLong("wTime", time).apply()
+    fun setWeather(ctx: Context, code: Int, cur: Int, max: Int, min: Int, time: Long) =
+        sp(ctx).edit().putInt("wCode", code).putInt("wCur", cur).putInt("wMax", max).putInt("wMin", min).putLong("wTime", time).apply()
 
     fun lastDownloadAttempt(ctx: Context) = sp(ctx).getLong("dlAttempt", 0L)
     fun setLastDownloadAttempt(ctx: Context, t: Long) = sp(ctx).edit().putLong("dlAttempt", t).apply()

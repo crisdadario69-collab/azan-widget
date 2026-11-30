@@ -59,7 +59,7 @@ object Weather {
         val url = String.format(
             Locale.US,
             "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
-                "&current=weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min" +
+                "&current=weather_code,temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min" +
                 "&timezone=auto&forecast_days=1",
             lat, lon
         )
@@ -70,7 +70,9 @@ object Weather {
         val cur = j.optJSONObject("current")
         val code = if (cur != null && cur.has("weather_code")) cur.getInt("weather_code")
         else daily.getJSONArray("weather_code").getInt(0)
-        Prefs.setWeather(ctx, code, max, min, System.currentTimeMillis())
+        val curT = if (cur != null && cur.has("temperature_2m")) cur.getDouble("temperature_2m").roundToInt()
+        else (max + min) / 2
+        Prefs.setWeather(ctx, code, curT, max, min, System.currentTimeMillis())
     }
 }
 
