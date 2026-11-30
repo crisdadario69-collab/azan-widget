@@ -163,7 +163,7 @@
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:text="۱۲°"
-                    android:textColor="#E6FFFFFF"
+                    android:textColor="#FFF87171"
                     android:textSize="14sp" />
 
                 <TextView
@@ -173,7 +173,7 @@
                     android:layout_marginStart="6dp"
                     android:maxLines="1"
                     android:text="۳°"
-                    android:textColor="#80FFFFFF"
+                    android:textColor="#FF60A5FA"
                     android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
@@ -337,7 +337,7 @@
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:text="۱۲°"
-                    android:textColor="#E6FFFFFF"
+                    android:textColor="#FFF87171"
                     android:textSize="12sp" />
 
                 <TextView
@@ -347,7 +347,7 @@
                     android:layout_marginStart="6dp"
                     android:maxLines="1"
                     android:text="۳°"
-                    android:textColor="#80FFFFFF"
+                    android:textColor="#FF60A5FA"
                     android:textSize="12sp" />
             </LinearLayout>
             </LinearLayout>
