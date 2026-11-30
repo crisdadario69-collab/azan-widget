@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Downloads the built-in prayer-time tables (2026-2036) for Iran's 31 provincial capitals
+Downloads the built-in prayer-time tables (the 12 months from the build date) for Iran's 31 provincial capitals
 from the AlAdhan API, using method 7 (Institute of Geophysics, University of Tehran)
 and Jafari midnight (midnightMode=1), Asia/Tehran time. One request per city per year.
 
@@ -14,8 +14,12 @@ import time
 import urllib.parse
 import urllib.request
 
-START_YEAR = 2026
-YEARS = 11  # 2026..2036
+import datetime
+
+TODAY = datetime.date.today()
+END = TODAY + datetime.timedelta(days=366)
+FIRST_KEY = TODAY.year * 10000 + TODAY.month * 100 + TODAY.day
+LAST_KEY = END.year * 10000 + END.month * 100 + END.day
 
 CITIES = [
     ("tehran", 35.6892, 51.3890), ("mashhad", 36.2605, 59.6168), ("isfahan", 32.6546, 51.6680),
@@ -89,13 +93,13 @@ def main():
     os.makedirs(out, exist_ok=True)
     for cid, lat, lon in CITIES:
         path = os.path.join(out, cid + ".txt")
-        if os.path.exists(path) and sum(1 for _ in open(path, encoding="utf-8")) > 365 * YEARS:
-            print(f"{cid}: cached")
-            continue
         lines = [f"#{cid}|{lat}|{lon}"]
-        for y in range(START_YEAR, START_YEAR + YEARS):
+        for y in range(TODAY.year, END.year + 1):
             print(f"{cid} {y}", flush=True)
-            lines += [row(d) for d in year_days(lat, lon, y)]
+            for d in year_days(lat, lon, y):
+                r = row(d)
+                if FIRST_KEY <= int(r.split(",", 1)[0]) <= LAST_KEY:
+                    lines.append(r)
             time.sleep(1)
         with open(path + ".tmp", "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
@@ -104,10 +108,10 @@ def main():
     # Sanity check printed to the build log.
     with open(os.path.join(out, "tehran.txt"), encoding="utf-8") as f:
         for line in f:
-            if line.startswith("20261130,"):
+            if line.startswith(f"{FIRST_KEY},"):
                 p = [int(x) for x in line.strip().split(",")]
                 fmt = lambda v: f"{(v // 60) % 24:02d}:{v % 60:02d}"
-                print("Tehran 2026-11-30:", " ".join(fmt(v) for v in p[1:7]), "hijri", p[7], p[8])
+                print(f"Tehran {FIRST_KEY}:", " ".join(fmt(v) for v in p[1:7]), "hijri", p[7], p[8])
 
 
 if __name__ == "__main__":

@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,12 +27,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
-      - name: Cache prayer tables
-        uses: actions/cache@v4
-        with:
-          path: app/src/main/assets/tables
-          key: tables-v1-${{ hashFiles('tools/fetch_tables.py') }}
 
       - name: Download official prayer tables (AlAdhan, Tehran Geophysics method)
         run: python3 tools/fetch_tables.py app/src/main/assets/tables

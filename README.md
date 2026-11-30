@@ -5,7 +5,7 @@ Tap it to switch to the detailed view (city, three calendars, all six times); it
 
 ## Data
 - **Prayer times:** copied from the AlAdhan API, method 7 (Institute of Geophysics, University of Tehran) with Jafari midnight. The app never computes times.
-  - Built in: 2026–2036 tables for Iran's 31 provincial capitals (downloaded at build time by `tools/fetch_tables.py`).
+  - Built in: one year (the 12 months from the build date) for Iran's 31 provincial capitals, downloaded at build time by `tools/fetch_tables.py`. Rebuild to renew.
   - Exact location: once location access is granted, the app downloads 11 years for your GPS position (one request per year) and stores them. It downloads again if you move more than 20 km.
 - **Weather:** Open-Meteo (open data, no API key), refreshed about every 30 minutes.
 
