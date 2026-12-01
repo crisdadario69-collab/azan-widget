@@ -38,7 +38,7 @@ object Sched {
         )
     }
 
-    /** Back to the simple view 30 s after opening the detailed one. */
+    /** Back to the simple view 30 s after the last tap. */
     fun revert(ctx: Context) {
         js(ctx)?.schedule(
             builder(ctx, REVERT).setMinimumLatency(30_000L).setOverrideDeadline(31_000L).build()
@@ -66,7 +66,7 @@ class UpdateJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         when (params.jobId) {
             Sched.REVERT -> {
-                Prefs.setDetailed(this, false)
+                Prefs.setView(this, 0)
                 WidgetProvider.updateAll(this)
                 return false
             }

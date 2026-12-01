@@ -8,6 +8,9 @@ import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.location.Location
 import android.location.LocationManager
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -25,6 +28,11 @@ class SettingsActivity : Activity() {
 
     private lateinit var status: TextView
     private lateinit var opacityLabel: TextView
+
+    override fun onResume() {
+        super.onResume()
+        if (::status.isInitialized) updateStatus()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,6 +100,11 @@ class SettingsActivity : Activity() {
         root.addView(button("اجازه دسترسی به موقعیت") { askLocation() })
         root.addView(button("به‌روزرسانی الان") { refreshInBackground() })
 
+        // Battery
+        root.addView(text("باتری", 16f, bold = true).apply { setPadding(0, dp(24), 0, dp(4)) })
+        root.addView(text("اندروید به‌روزرسانی برنامه‌های پس‌زمینه را محدود می‌کند. برای اینکه ویجت سر وقت اذان بعدی را نشان دهد، محدودیت باتری را برای این برنامه بردارید.", 13f).apply { alpha = 0.7f })
+        root.addView(button("برداشتن محدودیت باتری") { askBattery() })
+
         status = text("", 13f)
         status.setPadding(0, dp(20), 0, dp(12))
         root.addView(status)
@@ -105,6 +118,20 @@ class SettingsActivity : Activity() {
         Sched.ensurePeriodic(this)
         Sched.refreshNow(this)
         if (Loc.hasPermission(this)) grabLocation()
+        updateStatus()
+    }
+
+    private fun askBattery() {
+        val pm = getSystemService(PowerManager::class.java)
+        try {
+            if (pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
+                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+            } else {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }
+        } catch (e: Exception) {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
         updateStatus()
     }
 
@@ -186,6 +213,8 @@ class SettingsActivity : Activity() {
                 .append(Fa.digits((src.table.lastKey() / 10000).toString())).append(")")
         }
         sb.append("\nموقعیت: ").append(if (Loc.hasPermission(this)) "مجاز" else "بدون دسترسی")
+        val pm = getSystemService(PowerManager::class.java)
+        sb.append("\nمحدودیت باتری: ").append(if (pm != null && pm.isIgnoringBatteryOptimizations(packageName)) "برداشته شده" else "فعال")
         val w = Prefs.weather(this)
         if (w != null) {
             val c = Calendar.getInstance()

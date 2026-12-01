@@ -59,8 +59,9 @@ object Weather {
         val url = String.format(
             Locale.US,
             "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
-                "&current=weather_code,temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min" +
-                "&timezone=auto&forecast_days=1",
+                "&current=weather_code,temperature_2m" +
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+                "&timezone=auto&forecast_days=7",
             lat, lon
         )
         val j = JSONObject(Net.get(url))
@@ -73,6 +74,22 @@ object Weather {
         val curT = if (cur != null && cur.has("temperature_2m")) cur.getDouble("temperature_2m").roundToInt()
         else (max + min) / 2
         Prefs.setWeather(ctx, code, curT, max, min, System.currentTimeMillis())
+
+        val dates = daily.getJSONArray("time")
+        val codes = daily.getJSONArray("weather_code")
+        val maxs = daily.getJSONArray("temperature_2m_max")
+        val mins = daily.getJSONArray("temperature_2m_min")
+        val rains = daily.optJSONArray("precipitation_probability_max")
+        val sb = StringBuilder(dates.getString(0).replace("-", "")).append(';')
+        for (i in 0 until dates.length()) {
+            if (i > 0) sb.append('|')
+            val rain = if (rains == null || rains.isNull(i)) -1 else rains.getDouble(i).roundToInt()
+            sb.append(if (codes.isNull(i)) 3 else codes.getInt(i)).append(',')
+                .append(maxs.getDouble(i).roundToInt()).append(',')
+                .append(mins.getDouble(i).roundToInt()).append(',')
+                .append(rain)
+        }
+        Prefs.setForecast(ctx, sb.toString())
     }
 }
 

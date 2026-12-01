@@ -15,8 +15,13 @@ object Prefs {
     fun hijriOffset(ctx: Context) = sp(ctx).getInt("hijriOff", 0)
     fun setHijriOffset(ctx: Context, v: Int) = sp(ctx).edit().putInt("hijriOff", v).apply()
 
-    fun detailed(ctx: Context) = sp(ctx).getBoolean("detailed", false)
-    fun setDetailed(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("detailed", v).commit()
+    /** 0 = simple, 1 = detailed, 2 = 7-day forecast */
+    fun view(ctx: Context) = sp(ctx).getInt("view", 0)
+    fun setView(ctx: Context, v: Int) = sp(ctx).edit().putInt("view", v).commit()
+
+    /** "yyyymmdd;code,max,min,rain%|code,max,min,rain%|..." (first day's date, then one entry per day) */
+    fun forecast(ctx: Context) = sp(ctx).getString("forecast", "") ?: ""
+    fun setForecast(ctx: Context, v: String) = sp(ctx).edit().putString("forecast", v).apply()
 
     fun loc(ctx: Context): Pair<Double, Double>? {
         val p = sp(ctx)

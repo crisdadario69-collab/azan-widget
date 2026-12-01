@@ -43,6 +43,9 @@ object Fa {
         return if (m == 0) num(h) + " ساعت" else num(h) + " ساعت و " + num(m) + " دقیقه"
     }
 
+    private val WEEKDAYS_SHORT = arrayOf("ی", "د", "س", "چ", "پ", "ج", "ش")
+    fun weekdayShort(cal: Calendar): String = WEEKDAYS_SHORT[cal.get(Calendar.DAY_OF_WEEK) - 1]
+
     fun weekday(cal: Calendar): String = WEEKDAYS[cal.get(Calendar.DAY_OF_WEEK) - 1]
 
     fun jalaliText(cal: Calendar): String {

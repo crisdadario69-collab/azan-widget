@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
@@ -35,10 +36,10 @@ class WidgetProvider : AppWidgetProvider() {
         if (intent.action == ACTION_MINUTE) {
             updateAll(ctx)
         } else if (intent.action == ACTION_TOGGLE) {
-            val d = !Prefs.detailed(ctx)
-            Prefs.setDetailed(ctx, d)
+            val next = (Prefs.view(ctx) + 1) % 3
+            Prefs.setView(ctx, next)
             updateAll(ctx)
-            if (d) Sched.revert(ctx) else Sched.cancelRevert(ctx)
+            if (next != 0) Sched.revert(ctx) else Sched.cancelRevert(ctx)
         }
     }
 
@@ -110,6 +111,46 @@ object Render {
         else -> R.drawable.ic_w_cloudy
     }
 
+    private val F_DAY = intArrayOf(R.id.fd0, R.id.fd1, R.id.fd2, R.id.fd3, R.id.fd4, R.id.fd5, R.id.fd6)
+    private val F_ICON = intArrayOf(R.id.fi0, R.id.fi1, R.id.fi2, R.id.fi3, R.id.fi4, R.id.fi5, R.id.fi6)
+    private val F_MAX = intArrayOf(R.id.fx0, R.id.fx1, R.id.fx2, R.id.fx3, R.id.fx4, R.id.fx5, R.id.fx6)
+    private val F_MIN = intArrayOf(R.id.fn0, R.id.fn1, R.id.fn2, R.id.fn3, R.id.fn4, R.id.fn5, R.id.fn6)
+    private val F_RAIN = intArrayOf(R.id.fr0, R.id.fr1, R.id.fr2, R.id.fr3, R.id.fr4, R.id.fr5, R.id.fr6)
+    private val F_CELL = intArrayOf(R.id.f0, R.id.f1, R.id.f2, R.id.f3, R.id.f4, R.id.f5, R.id.f6)
+
+    private fun renderForecast(ctx: Context, v: RemoteViews, nowCal: Calendar) {
+        val raw = Prefs.forecast(ctx)
+        val parts = raw.split(";")
+        val entries = if (parts.size == 2) parts[1].split("|") else emptyList()
+        val first = if (parts.size == 2) parts[0].toIntOrNull() else null
+        // skip days that are already in the past
+        var skip = 0
+        if (first != null) {
+            val c = Calendar.getInstance()
+            c.set(first / 10000, (first / 100) % 100 - 1, first % 100, 12, 0, 0)
+            while (skip < entries.size && Table.key(c) < Table.key(nowCal)) {
+                c.add(Calendar.DAY_OF_MONTH, 1)
+                skip++
+            }
+        }
+        val day = nowCal.clone() as Calendar
+        for (i in 0..6) {
+            val e = entries.getOrNull(i + skip)?.split(",")
+            if (e == null || e.size < 4) {
+                v.setViewVisibility(F_CELL[i], View.INVISIBLE)
+                continue
+            }
+            v.setViewVisibility(F_CELL[i], View.VISIBLE)
+            v.setTextViewText(F_DAY[i], if (i == 0) "امروز" else Fa.weekdayShort(day))
+            v.setImageViewResource(F_ICON[i], weatherIcon(e[0].toIntOrNull() ?: 3))
+            v.setTextViewText(F_MAX[i], Fa.num(e[1].toIntOrNull() ?: 0) + "°")
+            v.setTextViewText(F_MIN[i], Fa.num(e[2].toIntOrNull() ?: 0) + "°")
+            val rain = e[3].toIntOrNull() ?: -1
+            v.setTextViewText(F_RAIN[i], if (rain < 0) "–" else Fa.num(rain) + "٪")
+            day.add(Calendar.DAY_OF_MONTH, 1)
+        }
+    }
+
     private fun dayStart(base: Calendar, addDays: Int): Calendar {
         val c = base.clone() as Calendar
         c.set(Calendar.HOUR_OF_DAY, 0)
@@ -129,9 +170,10 @@ object Render {
         val yest = dayStart(nowCal, -1)
         val tom = dayStart(nowCal, 1)
 
-        val detailed = Prefs.detailed(ctx)
-        v.setViewVisibility(R.id.simple, if (detailed) View.GONE else View.VISIBLE)
-        v.setViewVisibility(R.id.detailed, if (detailed) View.VISIBLE else View.GONE)
+        val mode = Prefs.view(ctx)
+        v.setViewVisibility(R.id.simple, if (mode == 0) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.detailed, if (mode == 1) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.forecast, if (mode == 2) View.VISIBLE else View.GONE)
         v.setInt(R.id.bg, "setImageAlpha", Prefs.opacity(ctx) * 255 / 100)
 
         val toggle = Intent(ctx, WidgetProvider::class.java).setAction(WidgetProvider.ACTION_TOGGLE)
@@ -153,7 +195,7 @@ object Render {
         if (src == null || todayRow == null) {
             v.setTextViewText(R.id.date_h, "")
             v.setTextViewText(R.id.next_time, "--:--")
-            v.setTextViewText(R.id.next_left, "")
+            v.setViewVisibility(R.id.next_left, View.INVISIBLE)
             for (k in 0..5) v.setTextViewText(CELL_TEXTS[k], "--:--")
         } else {
             val hCal = today.clone() as Calendar
@@ -188,8 +230,10 @@ object Render {
                 v.setImageViewResource(R.id.next_icon, ICONS[bestKind])
                 v.setInt(R.id.next_icon, "setColorFilter", COLORS[bestKind])
                 v.setTextViewText(R.id.next_time, Fa.time(c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)))
-                val left = ((bestMs - now + 59_999L) / 60_000L).toInt()
-                v.setTextViewText(R.id.next_left, Fa.remaining(left))
+                // Self-running countdown: ticks on the home screen without needing app updates.
+                v.setChronometer(R.id.next_left, SystemClock.elapsedRealtime() + (bestMs - now), null, true)
+                v.setChronometerCountDown(R.id.next_left, true)
+                v.setViewVisibility(R.id.next_left, View.VISIBLE)
                 if (bestMs + 1_000L < nextChange) nextChange = bestMs + 1_000L
             }
 
@@ -231,6 +275,7 @@ object Render {
             v.setTextViewText(R.id.tmin_d, "")
         }
 
+        renderForecast(ctx, v, nowCal)
         return Pair(v, nextChange)
     }
 }
