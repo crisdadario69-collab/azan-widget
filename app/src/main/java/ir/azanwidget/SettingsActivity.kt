@@ -119,6 +119,14 @@ class SettingsActivity : Activity() {
         Sched.refreshNow(this)
         if (Loc.hasPermission(this)) grabLocation()
         updateStatus()
+
+        // First launch: ask to lift the battery restriction so the per-minute countdown stays on time.
+        val p = getSharedPreferences("azan", MODE_PRIVATE)
+        val pm = getSystemService(PowerManager::class.java)
+        if (!p.getBoolean("askedBattery", false) && pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
+            p.edit().putBoolean("askedBattery", true).apply()
+            askBattery()
+        }
     }
 
     private fun askBattery() {

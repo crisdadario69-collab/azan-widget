@@ -102,15 +102,19 @@
                 android:textColor="#FFFFFFFF"
                 android:textStyle="bold" />
 
-            <Chronometer
+            <TextView
                 android:id="@+id/next_left"
                 android:layout_width="match_parent"
-                android:layout_height="20dp"
-                android:countDown="true"
+                android:layout_height="22dp"
+                android:autoSizeMaxTextSize="16sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
                 android:gravity="center"
                 android:maxLines="1"
+                android:text="۰:۱۱"
                 android:textColor="#B3FFFFFF"
-                android:textSize="14sp" />
+                android:textDirection="ltr" />
         </LinearLayout>
 
         <ImageView

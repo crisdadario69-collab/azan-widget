@@ -8,7 +8,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
@@ -230,9 +229,9 @@ object Render {
                 v.setImageViewResource(R.id.next_icon, ICONS[bestKind])
                 v.setInt(R.id.next_icon, "setColorFilter", COLORS[bestKind])
                 v.setTextViewText(R.id.next_time, Fa.time(c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)))
-                // Self-running countdown: ticks on the home screen without needing app updates.
-                v.setChronometer(R.id.next_left, SystemClock.elapsedRealtime() + (bestMs - now), null, true)
-                v.setChronometerCountDown(R.id.next_left, true)
+                // Hours:minutes left, rounded up; redrawn at the start of every minute.
+                val left = ((bestMs - now + 59_999L) / 60_000L).toInt()
+                v.setTextViewText(R.id.next_left, Fa.digits((left / 60).toString() + ":" + (if (left % 60 < 10) "0" else "") + (left % 60)))
                 v.setViewVisibility(R.id.next_left, View.VISIBLE)
                 if (bestMs + 1_000L < nextChange) nextChange = bestMs + 1_000L
             }
