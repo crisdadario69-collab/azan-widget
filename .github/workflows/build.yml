@@ -46,7 +46,7 @@ jobs:
 
   macos:
     name: macOS app + widget
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
