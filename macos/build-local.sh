@@ -2,6 +2,10 @@
 # Builds the macOS app + widget extension with only the Command Line Tools installed
 # (no Xcode/xcodebuild needed). The GitHub workflow uses XcodeGen + xcodebuild instead.
 #
+# NOTE: This is a development preview build. WidgetKit also expects the AppIntents
+# metadata that Xcode's build step generates, so a widget installed from this bundle
+# may fail to load. Use the Xcode/CI build for an installable widget.
+#
 #   ./build-local.sh            -> build/local/AzanWidgetMac.app
 #   ./build-local.sh --install  -> also copies it to /Applications
 set -euo pipefail
@@ -53,6 +57,16 @@ fill_plist() {
     -e "s/\$(MARKETING_VERSION)/1.0/g" \
     -e "s/\$(CURRENT_PROJECT_VERSION)/$(git rev-list --count HEAD 2>/dev/null || echo 1)/g" \
     "$plist"
+
+  # Keys Xcode normally injects while processing Info.plist.
+  local sdkver
+  sdkver="$(xcrun --show-sdk-version)"
+  plutil -replace CFBundleSupportedPlatforms -json '["MacOSX"]' "$plist" 2>/dev/null \
+    || plutil -insert CFBundleSupportedPlatforms -json '["MacOSX"]' "$plist"
+  plutil -replace DTPlatformName -string macosx "$plist" 2>/dev/null \
+    || plutil -insert DTPlatformName -string macosx "$plist"
+  plutil -replace DTSDKName -string "macosx$sdkver" "$plist" 2>/dev/null \
+    || plutil -insert DTSDKName -string "macosx$sdkver" "$plist"
 }
 
 cp App/Info.plist "$APP/Contents/Info.plist"
