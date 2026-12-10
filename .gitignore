@@ -8,6 +8,5 @@ local.properties
 # macOS build products (tables and the Xcode project are generated)
 macos/build/
 macos/AzanWidgetMac.xcodeproj/
-macos/Tables/*.txt
 macos/Icon/AppIcon.iconset/
 .DS_Store

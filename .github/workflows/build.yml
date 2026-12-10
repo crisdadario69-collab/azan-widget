@@ -25,12 +25,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Download official prayer tables (AlAdhan, Tehran Geophysics method)
-        run: python3 tools/fetch_tables.py app/src/main/assets/tables
+      - name: Verify committed prayer tables
+        run: test -f app/src/main/assets/tables/tehran.txt
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -53,12 +49,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Download official prayer tables for the widget bundle
-        run: python3 tools/fetch_tables.py macos/Tables
+      - name: Verify committed prayer tables
+        run: test -f macos/Tables/tehran.txt
 
       - name: Install XcodeGen
         run: brew install xcodegen
