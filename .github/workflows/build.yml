@@ -1,4 +1,4 @@
-name: Build APK
+name: Build
 
 on:
   push:
@@ -9,11 +9,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: build
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  android:
+    name: Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -38,17 +39,89 @@ jobs:
       - name: Build APK
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: azan-widget
+          name: azan-widget-apk
           path: app/build/outputs/apk/release/*.apk
 
-      - name: Publish as a release (direct download link)
+  macos:
+    name: macOS app + widget
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download official prayer tables for the widget bundle
+        run: python3 tools/fetch_tables.py macos/Tables
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: macos
+        run: xcodegen generate
+
+      - name: Build app and widget extension (universal, ad-hoc signed)
+        run: |
+          xcodebuild \
+            -project macos/AzanWidgetMac.xcodeproj \
+            -scheme AzanWidgetMac \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath macos/build/DerivedData \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=YES \
+            CODE_SIGNING_ALLOWED=YES \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Verify the widget extension is embedded
+        run: |
+          APP="macos/build/DerivedData/Build/Products/Release/AzanWidgetMac.app"
+          test -d "$APP"
+          test -d "$APP/Contents/PlugIns/AzanWidgetWidget.appex"
+          test -f "$APP/Contents/Resources/Tables/tehran.txt"
+          test -f "$APP/Contents/PlugIns/AzanWidgetWidget.appex/Contents/Resources/Tables/tehran.txt"
+          test -f "$APP/Contents/Resources/Fonts/NotoSansArabic.ttf"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" azan-widget-macos.zip
+          ls -lh azan-widget-macos.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: azan-widget-macos
+          path: azan-widget-macos.zip
+
+  release:
+    name: Publish release
+    needs: [android, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: azan-widget-apk
+          path: dist/apk
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: azan-widget-macos
+          path: dist/macos
+
+      - name: Publish as a release (direct download links)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk azan-widget.apk
-          gh release create "v1.0.${{ github.run_number }}" azan-widget.apk \
+          cp dist/apk/app-release.apk azan-widget.apk
+          gh release create "v1.0.${{ github.run_number }}" \
+            azan-widget.apk dist/macos/azan-widget-macos.zip \
             --title "Azan Widget build ${{ github.run_number }}" \
-            --notes "Install azan-widget.apk on your phone."
+            --notes "Android: install azan-widget.apk on your phone. macOS: unzip azan-widget-macos.zip, move AzanWidgetMac.app to Applications, open it once, then right-click the desktop and choose Edit Widgets, then ویجت اذان."
