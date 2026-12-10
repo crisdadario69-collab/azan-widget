@@ -12,15 +12,41 @@ enum CityChoice: String, AppEnum, CaseIterable {
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "شهر")
 
-    static var caseDisplayRepresentations: [CityChoice: DisplayRepresentation] = {
-        var out: [CityChoice: DisplayRepresentation] = [.auto: DisplayRepresentation(title: "خودکار (نزدیک‌ترین)")]
-        for city in Cities.all {
-            if let choice = CityChoice(rawValue: city.id) {
-                out[choice] = DisplayRepresentation(title: "\(city.fa)")
-            }
-        }
-        return out
-    }()
+    // Must be a compile-time static literal: appintentsmetadataprocessor rejects computed values.
+    static var caseDisplayRepresentations: [CityChoice: DisplayRepresentation] = [
+        .auto: DisplayRepresentation(title: "خودکار (نزدیک‌ترین)"),
+        .tehran: DisplayRepresentation(title: "تهران"),
+        .mashhad: DisplayRepresentation(title: "مشهد"),
+        .isfahan: DisplayRepresentation(title: "اصفهان"),
+        .tabriz: DisplayRepresentation(title: "تبریز"),
+        .shiraz: DisplayRepresentation(title: "شیراز"),
+        .ahvaz: DisplayRepresentation(title: "اهواز"),
+        .karaj: DisplayRepresentation(title: "کرج"),
+        .qom: DisplayRepresentation(title: "قم"),
+        .kermanshah: DisplayRepresentation(title: "کرمانشاه"),
+        .urmia: DisplayRepresentation(title: "ارومیه"),
+        .rasht: DisplayRepresentation(title: "رشت"),
+        .zahedan: DisplayRepresentation(title: "زاهدان"),
+        .kerman: DisplayRepresentation(title: "کرمان"),
+        .hamadan: DisplayRepresentation(title: "همدان"),
+        .arak: DisplayRepresentation(title: "اراک"),
+        .yazd: DisplayRepresentation(title: "یزد"),
+        .ardabil: DisplayRepresentation(title: "اردبیل"),
+        .bandarabbas: DisplayRepresentation(title: "بندرعباس"),
+        .qazvin: DisplayRepresentation(title: "قزوین"),
+        .zanjan: DisplayRepresentation(title: "زنجان"),
+        .sanandaj: DisplayRepresentation(title: "سنندج"),
+        .khorramabad: DisplayRepresentation(title: "خرم‌آباد"),
+        .gorgan: DisplayRepresentation(title: "گرگان"),
+        .sari: DisplayRepresentation(title: "ساری"),
+        .bushehr: DisplayRepresentation(title: "بوشهر"),
+        .birjand: DisplayRepresentation(title: "بیرجند"),
+        .bojnurd: DisplayRepresentation(title: "بجنورد"),
+        .ilam: DisplayRepresentation(title: "ایلام"),
+        .shahrekord: DisplayRepresentation(title: "شهرکرد"),
+        .yasuj: DisplayRepresentation(title: "یاسوج"),
+        .semnan: DisplayRepresentation(title: "سمنان"),
+    ]
 }
 
 enum HijriChoice: Int, AppEnum, CaseIterable {
